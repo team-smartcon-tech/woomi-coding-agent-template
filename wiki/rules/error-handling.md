@@ -1,6 +1,6 @@
 ---
 type: rule
-updated: 2026-08-06
+updated: 2026-12-03
 tags: [area/코드품질, area/api]
 ---
 
@@ -24,7 +24,7 @@ Zod 검증 실패는 별도 code + `validationError(c, parsed.error.flatten())`�
 
 repository는 provider error를 감싸서 던진다(`AppError(ErrorCode.DatabaseError, ..., { cause })`). SQL, key, token, full payload는 노출하지 않는다.
 
-로그에 남기면 안 되는 것: access/refresh token, service role key, password, private file URL, 주민번호·전화번호 등 민감정보 원문. 남길 것: request id, route/method, error code, safe detail, dependency name.
+로그에 남기면 안 되는 것: access/refresh token, Supabase secret key(legacy service role key), password, private file URL, 주민번호·전화번호 등 민감정보 원문. 남길 것: request id, route/method, error code, safe detail, dependency name.
 
 ## 프론트엔드 금지
 

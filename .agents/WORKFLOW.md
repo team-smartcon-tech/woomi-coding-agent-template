@@ -100,7 +100,7 @@
 - 컴포넌트 안에서 raw fetch 반복 작성
 - `shared/`에 도메인 지식 넣기
 - 서버 데이터를 Zustand에 장기 저장하기
-- 프론트엔드에서 service role key나 server secret 사용하기
+- 프론트엔드에서 Supabase secret key(legacy service role key)나 server secret 사용하기
 
 UI 변경 후 확인:
 
@@ -313,7 +313,7 @@ git diff
 
 - 사용자가 요청한 변경만 포함되었는가?
 - 의도하지 않은 파일, 임시 파일, 빌드 산출물이 섞이지 않았는가?
-- `.env`, secret, token, service role key, private key가 포함되지 않았는가?
+- `.env`, secret, token, Supabase secret key(legacy service role key), private key가 포함되지 않았는가?
 - 문서 변경이 필요한 코드 변경이면 문서도 함께 수정했는가?
 - lint/typecheck/test/build 중 필요한 검증을 실행했거나, 실행하지 못한 이유를 설명할 수 있는가?
 

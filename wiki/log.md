@@ -335,3 +335,9 @@ tags: [wiki/log]
 
 - 고친 것: [배포](rules/deployment.md) Secret 절이 "`wrangler secret put …`, `--env dev` 분리" 를 안내하고 있었다. Vite 플러그인 스캐폴드에서는 로컬 빌드 뒤 `--env` 가 무시되어 운영 Worker 의 secret 을 덮어쓴다 — 같은 페이지 아래 절의 예외를 위 문장만 읽은 사람이 놓치므로, 위 문장에서 바로 `--name woomi-web` / `--name woomi-web-preview` 를 쓰라고 적었다. 같은 페이지의 "확인하지 못한 것" 에 PR #43 러너에서 확인된 범위(배포 건너뜀 경로만)를 반영했다.
 - 정한 것: 표준 버전을 MINOR(2.33) 가 아니라 MAJOR(3.0-draft)로 — 사용자 결정. 실행 방식·로컬 값 파일·메이저 의존성이 함께 바뀌어 2.x 분기 프로젝트가 그대로 당겨오면 깨진다.
+
+## 2026-12-03 · 고치기 · Supabase 키 표기를 publishable/secret 으로 (3.0 → 3.1-draft)
+
+- 고친 것: 원본(`.agents/*`·`AGENTS.md`) 표기를 바꾸면서 대응 정리본 6개([배포](rules/deployment.md), [API 계층](rules/api-layers.md), [에러 처리](rules/error-handling.md), [절대 금지](rules/non-negotiable-rules.md), [프로젝트 구조](rules/project-structure.md), [도구](rules/tooling.md))의 "service role key" 를 "Supabase secret key(legacy service role key)" 로 맞췄다. [배포](rules/deployment.md) Secret 절에 새 키 요약 한 문단을 더했다.
+- 왜: Supabase 가 legacy `anon`·`service_role` JWT 키를 2027년 초 폐기한다고 공지했다(공식 전환 안내 문서, 2026-12-03 확인). 사용자 요청.
+- 확인하지 못한 것: 연결된 Supabase 프로젝트·분기 저장소에서 legacy 키가 실제로 쓰이는지는 보지 않았다.

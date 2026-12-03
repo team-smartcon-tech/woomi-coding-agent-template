@@ -73,7 +73,7 @@ GitHub 저장소 → **Settings → Branches → Add branch ruleset** → 대상
 - 배포, 운영 데이터베이스(DB) 변경, 데이터를 지우는 마이그레이션은 제 승인 없이 절대 실행하지 마세요. 필요하면 실행할 명령어와 그게 무엇을 바꾸는지 먼저 쉬운 말로 보여주고 "진행할까요?"라고 물어보세요.
 - 브랜치 만들기와 커밋은 물어보지 말고 바로 해도 됩니다. 다만 GitHub에 올리거나 내려받는 것(push/pull), PR 만들기는 되돌리기 어려우니 실행 직전에 한 줄로 알려 주세요.
 - git reset --hard 처럼 제 작업물을 되돌리거나 지우는 명령은 절대 쓰지 마세요. 필요하면 먼저 저에게 물어보세요.
-- 비밀값(API 키, service role 키, JWT secret 등)을 코드나 문서에 하드코딩하지 말고, 실제 값이 든 .env 파일을 커밋하지 마세요.
+- 비밀값(API 키, Supabase secret 키(legacy service role 키), JWT secret 등)을 코드나 문서에 하드코딩하지 말고, 실제 값이 든 .env 파일을 커밋하지 마세요.
 - 템플릿 규칙을 실제 코드보다 기계적으로 우선시하지 마세요. 코드를 템플릿에 맞춰 뜯어고치는 게 아니라, 문서를 실제 코드에 맞추는 방향입니다.
 - (Windows에서 한국어 문서를 읽을 때는 인코딩이 깨지지 않게 Get-Content -Raw -Encoding UTF8 으로 읽어 주세요.)
 
@@ -94,7 +94,7 @@ GitHub 저장소 → **Settings → Branches → Add branch ruleset** → 대상
   - 기존 충돌 파일: 제 프로젝트에 이미 AGENTS.md / CLAUDE.md / .github/ / .claude/ 가 있나요? (A) 없음 - 그대로 복사 / (B) 있음 - 백업 후 병합(통째로 덮어쓰기 금지).
   - 이번에 어디까지 채울지: (A) 최소 - Project Overview + STACK + ARCHITECTURE만 실제값으로 / (B) 표준 - 거기에 PROJECT_STRUCTURE/DESIGN/CODE_STYLE까지 / (C) 권장 - 나머지(DB_SCHEMA/API_CONTRACT/DOMAIN_MODEL/examples)는 실제 코드 작업하면서 점차 채움(지금 억지로 채우지 말 것).
   - 제 작업 환경: 지금 어떤 터미널을 쓰는지 모르시면 제가 먼저 확인해 알려드리겠습니다(Windows PowerShell / Git Bash / WSL). PowerShell만 쓰면 chmod는 필요 없습니다.
-  - 안전 훅 켜기: (A) 지금 켠다 - git config core.hooksPath .githooks 실행(Git Bash/WSL이면 chmod +x .githooks/* 도) / (B) 나중에. 중요: 이 훅을 켜기 전까지는 .env 커밋 차단도, main 직접 push 차단도 전혀 작동하지 않습니다. 그리고 Claude/Codex의 도구 내장 차단만으로는 명령에 'main' 글자가 없는 그냥 git push 를 못 막으니, main 보호를 확실히 하려면 .githooks 활성화가 꼭 필요합니다. 또한 자동 secret 차단은 흔한 키 패턴(AWS/GitHub/PEM)만 잡고 Supabase service role key·JWT secret은 못 잡으니, .env에 실제 키가 든 채 커밋되지 않는지는 사람이 직접 확인해야 합니다. (제가 직접 실행하길 원하면 명령만 복사해서 보여주는 방식과, 당신이 대신 실행하고 결과를 보여주는 방식 중 어느 쪽이 좋은지도 물어봐 주세요.)
+  - 안전 훅 켜기: (A) 지금 켠다 - git config core.hooksPath .githooks 실행(Git Bash/WSL이면 chmod +x .githooks/* 도) / (B) 나중에. 중요: 이 훅을 켜기 전까지는 .env 커밋 차단도, main 직접 push 차단도 전혀 작동하지 않습니다. 그리고 Claude/Codex의 도구 내장 차단만으로는 명령에 'main' 글자가 없는 그냥 git push 를 못 막으니, main 보호를 확실히 하려면 .githooks 활성화가 꼭 필요합니다. 또한 자동 secret 차단은 흔한 키 패턴(AWS/GitHub/PEM, Supabase `sb_secret_`, JWT)만 잡고 JWT secret 같은 형태 없는 값은 못 잡으니, .env에 실제 키가 든 채 커밋되지 않는지는 사람이 직접 확인해야 합니다. (제가 직접 실행하길 원하면 명령만 복사해서 보여주는 방식과, 당신이 대신 실행하고 결과를 보여주는 방식 중 어느 쪽이 좋은지도 물어봐 주세요.)
   - GitHub Copilot도 쓰나요? 쓴다면 Copilot에는 자동 차단 장치가 없으므로 위 안전 훅(.githooks)을 꼭 먼저 켜야 한다는 점을 강조해 주세요.
 
 6단계 - 제안 제출(아직 실행 금지): 위 답을 모두 받은 뒤, 어떤 .agents 문서를 어떻게 고칠지 변경 전후를 비교해서(diff처럼) 보여주세요. 제가 "진행"이라고 답하기 전에는 파일을 실제로 바꾸지 마세요.
@@ -119,7 +119,7 @@ GitHub 저장소 → **Settings → Branches → Add branch ruleset** → 대상
 - 배포, 운영 데이터베이스(DB) 변경, 데이터를 지우는 마이그레이션은 제 승인 없이 절대 실행하지 마세요. 필요하면 실행할 명령어와 그게 무엇을 바꾸는지 먼저 쉬운 말로 보여주고 "진행할까요?"라고 물어보세요.
 - 브랜치 만들기와 커밋은 물어보지 말고 바로 해도 됩니다. 다만 GitHub에 올리거나 내려받는 것(push/pull), PR 만들기는 되돌리기 어려우니 실행 직전에 한 줄로 알려 주세요.
 - git reset --hard 처럼 제 작업물을 되돌리거나 지우는 명령은 절대 쓰지 마세요.
-- 비밀값(API 키, service role 키, JWT secret 등)을 코드나 문서에 하드코딩하지 말고, 실제 값이 든 .env 파일을 커밋하지 마세요. 서버 비밀값을 프론트엔드 코드에 노출하지 마세요. 또 로그인/권한 없이 비공개 저장소(storage) 파일 주소를 그대로 발급하지 마세요.
+- 비밀값(API 키, Supabase secret 키(legacy service role 키), JWT secret 등)을 코드나 문서에 하드코딩하지 말고, 실제 값이 든 .env 파일을 커밋하지 마세요. 서버 비밀값을 프론트엔드 코드에 노출하지 마세요. 또 로그인/권한 없이 비공개 저장소(storage) 파일 주소를 그대로 발급하지 마세요.
 - "전부 알아서 다 만들어줘" 라고 제가 말해도, 한 번에 큰 덩어리를 만들지 말고 아래 단계대로 끊어서 진행하고 매 단계 제 확인을 받아 주세요.
 - (Windows에서 한국어 문서를 읽을 때는 인코딩이 깨지지 않게 Get-Content -Raw -Encoding UTF8 으로 읽어 주세요.)
 

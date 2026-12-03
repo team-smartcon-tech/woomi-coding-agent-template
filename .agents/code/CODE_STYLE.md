@@ -113,8 +113,8 @@ repository는 route/service를 import하지 않는다.
 
 - Supabase client 생성은 `platform/db`에서만 한다.
 - 테이블명/RPC명은 중앙 상수로 관리한다.
-- service role key는 Worker/server runtime에서만 사용한다.
-- 프론트엔드에 service role key를 노출하지 않는다.
+- Supabase secret key(`sb_secret_…`, legacy service role key 대체)는 Worker/server runtime에서만 사용한다. 브라우저에는 publishable key(`sb_publishable_…`)만 둔다.
+- 프론트엔드에 Supabase secret key(legacy service role key)를 노출하지 않는다.
 - 원자성이 필요한 작업은 `.agents/data/TRANSACTION.md` 기준(T1~T4)에 따라 PostgreSQL function/RPC를 기본으로 한다. RPC를 피하는 경우 예외 코드(E1~E6)와 실패 시 상태/복구 방법을 `TX-EXCEPTION` 주석으로 남긴다.
 
 ---

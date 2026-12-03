@@ -149,7 +149,7 @@ feature/entity API 함수는 공통 client만 호출한다.
 - 컴포넌트 내부 raw `fetch` 반복
 - 같은 API를 여러 방식으로 호출
 - error shape를 화면마다 임의 파싱
-- service role key 또는 server secret 사용
+- Supabase secret key(legacy service role key) 또는 server secret 사용
 
 ---
 

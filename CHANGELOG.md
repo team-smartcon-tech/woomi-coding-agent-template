@@ -8,6 +8,21 @@
 
 ---
 
+## [3.1-draft] - 2026-12-03
+
+**Supabase API 키 표기를 새 키(publishable/secret) 기준으로 바꾼다.** Supabase 가 legacy `anon`·`service_role` JWT 키를 2027년 초 폐기한다고 공지했다([전환 안내](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)). 규칙 문서가 legacy 이름만 써서, 이 템플릿으로 시작하는 프로젝트가 곧 폐기될 키로 시작하게 되어 있었다. 이 저장소에는 Supabase 클라이언트 코드·키 값이 없어 코드 변경은 없다.
+
+### 변경
+
+- `.agents/DEPLOYMENT.md` secret 절에 새 키 표(용도·legacy 대응·변수 이름 예 `VITE_SUPABASE_PUBLISHABLE_KEY`/`SUPABASE_SECRET_KEY`), `apikey` 헤더·Edge Function `verify_jwt` 주의, 전환 순서를 추가했다. `vars` 금지 이름에 `*_SECRET_KEY` 를 더했다.
+- "service role key" 를 "Supabase secret key(legacy service role key)" 로, "anon key" 를 "publishable key" 로 바꿨다 — `AGENTS.md`, `README.md`, `QUICKSTART.md`, `.agents/TOOLING.md`·`WORKFLOW.md`, `.agents/code/API.md`·`CODE_STYLE.md`·`ERROR_HANDLING.md`·`PROJECT_STRUCTURE.md`, 대응 위키 정리본(`wiki/rules/*` 6개).
+- `QUICKSTART.md` 의 "자동 secret 차단이 Supabase service role key·JWT 를 못 잡는다" 문장을 고쳤다. 2.x 에서 `sb_secret_`·JWT 패턴이 이미 추가되어 사실과 달랐다.
+- DB 의 `service_role` **역할**(RLS 정책·`db-lint`·`db-audit`)은 그대로이므로 건드리지 않았다. `scripts/db-audit.sql` 은 주석의 "anon key" 만 "publishable(anon) key" 로 바꿨다. 과거 기록(`CHANGELOG`·설계 문서·`BAD_EXAMPLES` B-사례)도 그대로 둔다.
+
+### 가져갈 때
+
+분기 프로젝트는 문서 표기만 당겨오면 된다. 실제 전환(대시보드에서 새 키 생성 → 프론트 env·Worker secret·웹훅·cron 교체 → legacy 비활성화)은 각 프로젝트에서 한다. `env-check`·`secret-scan` 은 이미 `PUBLISHABLE_KEY`·`sb_secret_` 를 알아본다.
+
 ## [3.0-draft] - 2026-11-26
 
 **스캐폴드(`apps/web`)를 Cloudflare Worker 하나로 실행·빌드·배포한다.** 2.32-draft 조사에서 같은 스택 저장소 16곳 중 13곳이 Worker 를 쓰는데 템플릿에는 Worker 가 없어서, 5계층의 배포 쪽 규칙이 문서(`DEPLOYMENT.md` 4.2)로만 남았다. 파일이 실제로 있어야 `env-check`·`secret-scan` 이 볼 대상이 생기고 파생 프로젝트가 복사만으로 같은 형태를 얻는다. 설계·선택지·기각 사유는 [`docs/ai/designs/2026-11-26-cloudflare-worker-scaffold.md`](docs/ai/designs/2026-11-26-cloudflare-worker-scaffold.md).

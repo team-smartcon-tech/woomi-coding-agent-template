@@ -1,6 +1,6 @@
 ---
 type: rule
-updated: 2026-11-27
+updated: 2026-12-03
 tags: [area/배포]
 ---
 
@@ -30,7 +30,9 @@ R2는 production/dev bucket을 분리하고, private 파일은 인증 없이 sig
 
 ## Secret
 
-secret 하드코딩, `.env` 실제 값 커밋, 프론트엔드에 service role key 노출, production secret의 dev/staging 재사용 금지. Worker secret은 Cloudflare Worker Secrets(`wrangler secret put ...`)에 저장하고 환경마다 다른 값을 둔다 — [절대 금지·필수 규칙](non-negotiable-rules.md). **이 스캐폴드에서는 `--env` 가 아니라 `--name woomi-web` / `--name woomi-web-preview` 로 Worker 를 직접 지정한다** — 로컬 빌드 뒤에는 `--env` 가 무시되어 운영 secret 을 덮어쓴다(아래 "스캐폴드의 Worker 배포"). `--env` 로 나누는 방식은 Vite 플러그인을 쓰지 않는 Worker 프로젝트에만 맞다.
+secret 하드코딩, `.env` 실제 값 커밋, 프론트엔드에 Supabase secret key(legacy service role key) 노출, production secret의 dev/staging 재사용 금지. Worker secret은 Cloudflare Worker Secrets(`wrangler secret put ...`)에 저장하고 환경마다 다른 값을 둔다 — [절대 금지·필수 규칙](non-negotiable-rules.md). **이 스캐폴드에서는 `--env` 가 아니라 `--name woomi-web` / `--name woomi-web-preview` 로 Worker 를 직접 지정한다** — 로컬 빌드 뒤에는 `--env` 가 무시되어 운영 secret 을 덮어쓴다(아래 "스캐폴드의 Worker 배포"). `--env` 로 나누는 방식은 Vite 플러그인을 쓰지 않는 Worker 프로젝트에만 맞다.
+
+Supabase API 키는 publishable(`sb_publishable_…`, 브라우저)·secret(`sb_secret_…`, Worker 전용)을 쓴다. legacy `anon`·`service_role` JWT 키는 2027년 초 폐기 예정이다. 새 키는 JWT 가 아니어서 Edge Function·웹훅에는 `Authorization` 대신 `apikey` 헤더로 보낸다. 전환 순서와 변수 이름은 원본의 secret 절에 있다 — [원본 · .agents/DEPLOYMENT.md](../sources/deployment.md).
 
 환경변수는 한 모듈에서 Zod 로 읽는다(스캐폴드 기준: `apps/web/app/shared/config/env.server.ts`, 로직은 `env.schema.ts`). **Worker 에는 기동 실패가 없어서** 운영·프리뷰(`APP_ENV`)에서 `SESSION_SECRET` 이 없으면 처음 쓰는 요청이 실패한다 — 세션 500, `GET /api/health` 503. 변수를 추가하면 스키마·예시 파일(`.dev.vars.example`)·배포 secret 세 곳을 고치는데, 앞의 둘은 `pnpm env:check` 가 PR 에서 대조하고 **셋째는 기계가 확인하지 못한다**. secret 계열 이름을 `wrangler` 의 `vars` 에 넣는 것, secret 을 문자열 기본값으로 대체하는 것도 같은 검사가 잡는다(2.32-draft).
 
