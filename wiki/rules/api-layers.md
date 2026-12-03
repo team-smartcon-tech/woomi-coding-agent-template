@@ -1,6 +1,6 @@
 ---
 type: rule
-updated: 2026-11-09
+updated: 2026-12-03
 tags: [area/아키텍처, area/api]
 ---
 
@@ -21,7 +21,7 @@ tags: [area/아키텍처, area/api]
 
 ## 프론트엔드
 
-공통 API client(base URL, auth header, JSON parsing, 204 처리, error 변환, retry)를 통해서만 통신한다. 컴포넌트 안에서 raw `fetch`를 반복 작성하거나, 화면마다 error shape를 임의로 파싱하거나, service role key를 쓰는 것은 금지다.
+공통 API client(base URL, auth header, JSON parsing, 204 처리, error 변환, retry)를 통해서만 통신한다. 컴포넌트 안에서 raw `fetch`를 반복 작성하거나, 화면마다 error shape를 임의로 파싱하거나, Supabase secret key(legacy service role key)를 쓰는 것은 금지다.
 
 ## 계약 문서 갱신
 

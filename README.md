@@ -2,8 +2,8 @@
 
 **AI에게 "우리 팀 방식"을 미리 알려주는 설명서 묶음입니다.** 새 프로젝트를 시작할 때 이걸 먼저 복사해 두면, Claude Code·Codex·GitHub Copilot이 모두 같은 규칙을 읽고 같은 방향으로 일합니다.
 
-- 표준 버전: `3.0-draft`
-- 최종 수정일: 2026-11-26
+- 표준 버전: `3.1-draft`
+- 최종 수정일: 2026-12-03
 - 기본 대상: React Router(스캐폴드는 8.x) + Hono/Cloudflare Worker + Supabase PostgreSQL 프로젝트
 
 ---
@@ -149,7 +149,7 @@ pnpm dev        # http://localhost:5173
 ## 이건 하지 마세요
 
 - 실제 비밀키가 들어간 `.env` 커밋
-- service role key를 화면(프론트엔드) 코드에 노출
+- Supabase secret key(legacy service role key)를 화면(프론트엔드) 코드에 노출
 - 승인 없는 자동 배포
 - 안내 없는 `git push`, `git pull` (GitHub로 올리고 내리는 것)
 - 운영 데이터베이스에 데이터를 지우는 변경을 자동 실행

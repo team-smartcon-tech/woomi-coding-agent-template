@@ -1,6 +1,6 @@
 ---
 type: rule
-updated: 2026-08-19
+updated: 2026-12-03
 tags: [area/아키텍처]
 ---
 
@@ -26,7 +26,7 @@ tags: [area/아키텍처]
 
 ## shared / platform 에 못 올리는 것
 
-- `packages/shared` 금지: React component, Supabase client, Cloudflare `Env`, service role key, cookie/session 접근, `apps/*` import.
+- `packages/shared` 금지: React component, Supabase client, Cloudflare `Env`, Supabase secret key(legacy service role key), cookie/session 접근, `apps/*` import.
 - `packages/platform` 금지: 브라우저 앱에서 직접 import, 도메인 비즈니스 규칙, 특정 앱의 route/service import.
 
 ## 왜 중요한가

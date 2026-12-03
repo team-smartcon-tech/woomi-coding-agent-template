@@ -1,6 +1,6 @@
 ---
 type: rule
-updated: 2026-08-19
+updated: 2026-12-03
 tags: [area/규칙, area/보안]
 ---
 
@@ -10,7 +10,7 @@ tags: [area/규칙, area/보안]
 
 ## 절대 금지
 
-- API key, service role key, JWT secret 하드코딩
+- API key, Supabase secret key(legacy service role key), JWT secret 하드코딩
 - 실제 값이 들어간 `.env` 커밋
 - 프론트엔드에 서버 secret 노출
 - 인증 없이 private storage URL 발급

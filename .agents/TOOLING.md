@@ -60,7 +60,7 @@ MCP 또는 외부 도구는 아래 상황에서 사용한다.
 ## 4. Secret And Privacy
 
 - MCP 설정 파일에 실제 secret을 커밋하지 않는다.
-- access token, service role key, private key, cookie, session 값을 대화나 문서에 노출하지 않는다.
+- access token, Supabase secret key(legacy service role key), private key, cookie, session 값을 대화나 문서에 노출하지 않는다.
 - 외부 도구 응답에 민감 정보가 포함되면 필요한 최소 내용만 요약한다.
 - 사용자 데이터, 고객 데이터, 운영 로그를 예시 데이터처럼 재사용하지 않는다.
 - screenshot이나 문서 산출물에 민감 정보가 보이면 마스킹하거나 사용자에게 알린다.

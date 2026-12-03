@@ -143,18 +143,30 @@ build
 |---|---|---|
 | public build env | `VITE_PUBLIC_*` | `.env.development`, `.env.production`, CI vars |
 | Worker vars | 모델명, feature flag, public URL | `wrangler.jsonc` `vars` |
-| Worker secrets | service role key, JWT secret, API key | Cloudflare Worker Secrets |
+| Worker secrets | Supabase secret key(`sb_secret_…`), JWT secret, API key | Cloudflare Worker Secrets |
 | local sample | 필요한 key 목록 | Node 서버는 `.env.example`, Worker(이 스캐폴드)는 `apps/web/.dev.vars.example` |
 | Worker local secrets | 로컬 실행용 값 | `.dev.vars` (커밋 금지) |
+
+Supabase API 키는 새 키를 쓴다. legacy `anon`·`service_role` JWT 키는 Supabase 가 2027년 초 폐기한다고 공지했다([공식 전환 안내](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)).
+
+| 용도 | 새 키 | 대체되는 legacy 키 | 변수 이름 예 |
+|---|---|---|---|
+| 브라우저·앱(공개, RLS 적용) | publishable key `sb_publishable_…` | `anon` | `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| Worker·서버(비공개, RLS 우회) | secret key `sb_secret_…` | `service_role` | `SUPABASE_SECRET_KEY` |
+
+- 새 키는 JWT 가 아니다. Edge Function·Database Webhook·`pg_net` 호출에는 `Authorization: Bearer` 가 아니라 `apikey` 헤더로 보낸다. 새 키를 받는 Edge Function 은 `verify_jwt = false` 로 두고 핸들러에서 키를 직접 검증한다.
+- secret key 는 브라우저(`User-Agent` 기준)에서 오면 401 로 거부된다. Worker·서비스마다 따로 만들어 하나만 교체할 수 있게 한다.
+- 전환 순서: 대시보드에서 새 키 생성 → 호출처 전부 교체(프론트 env, Worker secret, 웹훅, cron, CI) → legacy 키 비활성화. 비활성화는 되돌릴 수 있다. 사용 중인 호출처는 자동으로 표시되지 않으니 직접 찾는다.
+- DB 의 `service_role` **역할**(RLS 정책의 `to service_role`)은 그대로다. 바뀌는 것은 API 키다.
 
 금지:
 
 - secret을 코드에 하드코딩
 - `.env` 실제 값을 커밋
-- 프론트엔드에 service role key 노출
+- 프론트엔드에 Supabase secret key(legacy service role key) 노출
 - production secret을 dev/staging에 재사용
-- Supabase URL/anon key를 여러 파일에 흩뿌리기
-- secret 계열 이름(`*_SECRET`, `*_SERVICE_ROLE_KEY`, `*_TOKEN`, `*_API_KEY`)을 `wrangler.jsonc` 의 `vars` 에 넣기 — `vars` 는 평문으로 커밋된다
+- Supabase URL/publishable key를 여러 파일에 흩뿌리기
+- secret 계열 이름(`*_SECRET`, `*_SECRET_KEY`, `*_SERVICE_ROLE_KEY`, `*_TOKEN`, `*_API_KEY`)을 `wrangler.jsonc` 의 `vars` 에 넣기 — `vars` 는 평문으로 커밋된다
 - secret 을 읽다가 값이 없으면 문자열 기본값으로 대체하기 (`?? "dev-secret"`)
 - 브라우저로 나가는 접두사(`VITE_`, `NEXT_PUBLIC_`)에 secret 붙이기
 - 에이전트가 `.env`·`.dev.vars` 를 열어 보게 하기 — 필요한 이름은 예시 파일에서 본다

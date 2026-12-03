@@ -5,7 +5,7 @@
 -- 않고 시스템 카탈로그만 센다. 결과와 날짜를 .agents/data/DB_SCHEMA.md 5장에 남긴다.
 --
 -- 읽는 법 (0 이 아니면 확인할 것 — 근거는 DB_SCHEMA.md 3.5·3.6, BAD_EXAMPLES.md)
---   rls_off                  public 테이블인데 RLS 꺼짐. anon key 로 전부 읽힌다
+--   rls_off                  public 테이블인데 RLS 꺼짐. publishable(anon) key 로 전부 읽힌다
 --   rls_on_no_policy         RLS 켜짐 + 정책 없음. 서버(service role)만 쓰는 테이블이면 정상
 --   pol_write_true           쓰기 정책 조건이 true (service_role 전용 제외)            B-03
 --   pol_anon_or_public       anon·public 역할에 열린 정책. 로그인 없이 닿는다 — 의도인지 확인

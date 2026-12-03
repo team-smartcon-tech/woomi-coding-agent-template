@@ -153,7 +153,7 @@ if (error) {
 
 - access token
 - refresh token
-- service role key
+- Supabase secret key(legacy service role key)
 - password
 - private file URL
 - 주민번호/전화번호 등 민감정보 원문

@@ -1,6 +1,6 @@
 ---
 type: rule
-updated: 2026-11-26
+updated: 2026-12-03
 tags: [area/도구, area/보안]
 ---
 
@@ -28,7 +28,7 @@ production 배포, 운영 DB 변경, 운영 secret 변경, 외부 서비스 데�
 ## Secret · Privacy
 
 - MCP 설정 파일에 실제 secret을 커밋하지 않는다.
-- access token, service role key, private key, cookie/session 값을 대화나 문서에 노출하지 않는다.
+- access token, Supabase secret key(legacy service role key), private key, cookie/session 값을 대화나 문서에 노출하지 않는다.
 - screenshot·산출물의 민감 정보는 마스킹하거나 사용자에게 알린다.
 
 ## Supabase MCP

@@ -170,7 +170,7 @@ packages/shared/
 - React component
 - Supabase client
 - Cloudflare `Env`
-- service role key
+- Supabase secret key(legacy service role key)
 - cookie/session 접근
 - `apps/*` import
 
