@@ -35,6 +35,83 @@ function blockedFile(input) {
   return null
 }
 
+// ── 설계 먼저 (도메인 설계 게이트) ─────────────────────────────────────────
+// .agents/DOMAIN_DESIGN.md: 새 도메인·새 마이그레이션은 사람이 확정한 설계가 있어야 만든다.
+// 비전공자는 설계를 건너뛰고 바로 코딩을 시키는데, 문서 당부로는 막을 수 없어서 훅으로 건다.
+//   - 새 도메인 폴더: 그 폴더를 `코드 위치` 로 선언한 설계가 `확정` 이어야 쓸 수 있다(차단).
+//   - 새 마이그레이션: 첫머리 `-- design: <도메인>` 이 확정된 설계를 가리켜야 한다(차단).
+//   - 설계를 `확정` 으로 바꾸거나 확정된 설계를 고치는 것: 사람 승인 프롬프트(ask).
+// 이미 있는 폴더·파일을 고치는 것은 보지 않는다 — 설계 이전부터 있던 코드를 묶어 버리지 않기 위해서다.
+// Bash 로 파일을 만들면 이 훅을 지나간다. 그 구멍은 CI(scripts/design-check.mjs --base)가 막는다.
+let designLib = null
+try {
+  designLib = require(require("path").join(__dirname, "lib", "design.cjs"))
+} catch {
+  // 분기 프로젝트가 설계 게이트를 지웠으면 이 판정만 빠진다.
+}
+
+/** Edit/MultiEdit 를 적용한 결과 본문. 적용할 수 없으면 null. */
+function editedText(toolName, current, input) {
+  if (toolName === "Write") return String(input.content || "")
+  if (current === null) return null
+  const edits = toolName === "MultiEdit" ? input.edits || [] : [input]
+  let text = current
+  for (const e of edits) {
+    const from = String(e.old_string || "")
+    if (!from) return null
+    const to = String(e.new_string || "")
+    text = e.replace_all ? text.split(from).join(to) : text.replace(from, () => to)
+  }
+  return text
+}
+
+const DESIGN_HELP =
+  "먼저 /domain-design 으로 설계를 만들고 사용자가 확정해야 합니다(.agents/DOMAIN_DESIGN.md)."
+
+/** ctx: { lib, exists(rel), designs(), read(rel) → string|null }. 반환: { deny } | { ask } | null */
+function designGate(toolName, rel, input, ctx) {
+  const D = ctx.lib
+  if (!D || !/^(?:Write|Edit|MultiEdit)$/.test(String(toolName))) return null
+
+  if (D.isDesignFile(rel)) {
+    const current = ctx.read(rel)
+    if (current !== null && D.isConfirmed(D.parseDesign(rel, current)))
+      return { ask: "확정된 도메인 설계 변경 (" + rel + ")" }
+    const next = editedText(toolName, current, input || {})
+    if (next !== null && D.isConfirmed(D.parseDesign(rel, next)))
+      return { ask: "도메인 설계를 확정으로 바꿈 (" + rel + ")" }
+    return null
+  }
+
+  const folder = D.domainFolderOf(rel)
+  if (folder && !ctx.exists(folder)) {
+    const owners = D.claimants(ctx.designs(), folder)
+    if (!owners.some(D.isConfirmed)) {
+      const why = owners.length
+        ? "설계 " + owners[0].file + " 가 아직 확정 전"
+        : "이 폴더를 `코드 위치` 로 선언한 설계가 docs/domain-design/ 에 없음"
+      return { deny: "새 도메인 폴더 " + folder + " — " + why + ". " + DESIGN_HELP }
+    }
+  }
+
+  if (toolName === "Write" && D.MIGRATION.test(rel) && !ctx.exists(rel)) {
+    const m = D.MIGRATION_DESIGN.exec(String((input || {}).content || ""))
+    if (!m)
+      return {
+        deny:
+          "새 마이그레이션 " +
+          rel +
+          " — 첫머리에 `-- design: <도메인>` 주석이 없음. " +
+          DESIGN_HELP,
+      }
+    if (!ctx.designs().some((d) => d.domain === m[1] && D.isConfirmed(d)))
+      return {
+        deny: "새 마이그레이션 " + rel + " — 설계 `" + m[1] + "` 가 없거나 확정 전. " + DESIGN_HELP,
+      }
+  }
+  return null
+}
+
 // ── Bash 명령 ───────────────────────────────────────────────────────────────
 // 문장 시작에 있는 git 호출만 본다. `grep 'git push'` 같은 인용은 잡지 않는다.
 const STMT = "(?:^|\\n|&&|\\|\\||;|\\|)\\s*"
@@ -546,6 +623,78 @@ function selftest() {
   nw(["apps/web/build/index.js"], false) // 빌드 산출물
   nw([], false)
 
+  // 설계 게이트 — 가짜 저장소 상태로 판정만 본다
+  if (designLib) {
+    const D = designLib
+    const doc = (domain, state, claims) =>
+      `# 도메인 설계\n\n- 도메인: ${domain}\n- 상태: ${state}\n- 승인: ${state === "확정" ? "2026-12-04 홍길동" : "(확정할 때 사람이 적는다)"}\n- 코드 위치: ${claims}\n`
+    const files = {
+      "docs/domain-design/report.md": doc("report", "확정", "apps/web/app/features/report"),
+      "docs/domain-design/draft.md": doc("draft", "초안", "apps/worker/src/domains/draft"),
+      "apps/web/app/features/auth": "",
+      "supabase/migrations/20260101000000_old.sql": "",
+    }
+    const ctx = {
+      lib: D,
+      exists: (p) => p in files,
+      read: (p) => (p in files ? files[p] : null),
+      designs: () =>
+        Object.keys(files)
+          .filter(D.isDesignFile)
+          .map((f) => D.parseDesign(f, files[f])),
+    }
+    const dg = (tool, p, input) => designGate(tool, p, input || {}, ctx) || {}
+    const W = (content) => ({ content })
+
+    // 새 도메인 폴더
+    assert.ok(dg("Write", "apps/web/app/features/billing/ui/a.tsx", W("x")).deny) // 설계 없음
+    assert.ok(dg("Write", "apps/worker/src/domains/draft/draft.route.ts", W("x")).deny) // 초안
+    assert.ok(!dg("Write", "apps/web/app/features/report/ui/a.tsx", W("x")).deny) // 확정
+    assert.ok(!dg("Write", "apps/web/app/features/auth/ui/b.tsx", W("x")).deny) // 기존 폴더
+    assert.ok(!dg("Read", "apps/web/app/features/billing/ui/a.tsx").deny)
+    assert.ok(!dg("Write", "apps/web/app/shared/ui/x.tsx", W("x")).deny) // 도메인 폴더 아님
+    assert.ok(dg("Write", "apps/web/app/entities/invoice/model.ts", W("x")).deny)
+
+    // 새 마이그레이션
+    const sql = (h) => W(h + "\ncreate table t (id uuid primary key);")
+    assert.ok(dg("Write", "supabase/migrations/20261204000000_a.sql", sql("")).deny)
+    assert.ok(dg("Write", "supabase/migrations/20261204000000_a.sql", sql("-- design: draft")).deny)
+    assert.ok(dg("Write", "supabase/migrations/20261204000000_a.sql", sql("-- design: nope")).deny)
+    assert.ok(
+      !dg("Write", "supabase/migrations/20261204000000_a.sql", sql("-- design: report")).deny,
+    )
+    assert.ok(!dg("Write", "supabase/migrations/20260101000000_old.sql", sql("")).deny) // 기존 파일
+
+    // 설계 확정·변경은 사람 승인
+    assert.ok(dg("Write", "docs/domain-design/new.md", W(doc("new", "확정", "x"))).ask)
+    assert.ok(!dg("Write", "docs/domain-design/new.md", W(doc("new", "초안", "x"))).ask)
+    assert.ok(
+      dg("Edit", "docs/domain-design/draft.md", { old_string: "초안", new_string: "확정" }).ask,
+    )
+    assert.ok(
+      !dg("Edit", "docs/domain-design/draft.md", { old_string: "draft", new_string: "draft2" }).ask,
+    )
+    assert.ok(
+      dg("Edit", "docs/domain-design/report.md", { old_string: "report", new_string: "r2" }).ask,
+    )
+    assert.ok(
+      dg("MultiEdit", "docs/domain-design/draft.md", {
+        edits: [{ old_string: "- 상태: 초안", new_string: "- 상태: 확정" }],
+      }).ask,
+    )
+    assert.ok(!dg("Write", "docs/domain-design/README.md", W("- 상태: 확정")).ask) // 설명 문서
+    assert.ok(!dg("Write", "docs/domain-design/_template.md", W("- 상태: 확정")).ask)
+
+    assert.strictEqual(
+      D.toRel("C:\\Users\\a\\repo\\apps\\web\\app\\features\\x\\a.ts", "C:/Users/a/repo"),
+      "apps/web/app/features/x/a.ts",
+    )
+    assert.strictEqual(
+      D.toRel("/c/Users/a/repo/apps/web/app/features/x/a.ts", "C:\\Users\\a\\repo"),
+      "apps/web/app/features/x/a.ts",
+    )
+  }
+
   assert.strictEqual(porcelainPath('?? "\\355\\225\\234.md"'), "\\355\\225\\234.md")
   assert.strictEqual(porcelainPath("R  old.md -> new.md"), "new.md")
 
@@ -612,6 +761,7 @@ if (mode === "--selftest") {
   // deny: 차단(exit 2 + stderr). ask: 권한 프롬프트(exit 0 + stdout JSON). 한 판정에서 섞지 않는다.
   const askMode = process.argv.includes("--ask")
   let deny = null
+  let designDeny = null
   let ask = null
   let subject = ""
   try {
@@ -620,6 +770,19 @@ if (mode === "--selftest") {
     if (mode === "file") {
       subject = String(toolInput.file_path || toolInput.path || "")
       deny = blockedFile(subject)
+      if (!deny && designLib) {
+        const fs = require("fs")
+        let cache = null
+        const g =
+          designGate(payload.tool_name, designLib.toRel(subject), toolInput, {
+            lib: designLib,
+            exists: (p) => fs.existsSync(p),
+            read: (p) => (fs.existsSync(p) ? fs.readFileSync(p, "utf8") : null),
+            designs: () => (cache = cache || designLib.loadDesigns()),
+          }) || {}
+        designDeny = g.deny || null
+        ask = g.ask || null
+      }
     } else if (mode === "mcp") {
       subject = String(payload.tool_name || "")
       const d = mcpDecision(subject, toolInput) || {}
@@ -636,6 +799,12 @@ if (mode === "--selftest") {
   if (deny) {
     logDecision("deny", mode, deny, subject)
     console.error("BLOCK: " + deny + " — 사용자 승인이 필요합니다. (AGENTS.md 6장)")
+    process.exit(2)
+  }
+  // 설계 게이트 차단은 승인으로 푸는 것이 아니라 설계를 먼저 만드는 것으로 푼다 — 안내 문구가 다르다.
+  if (designDeny) {
+    logDecision("deny", mode, "design-gate", subject)
+    console.error("BLOCK: " + designDeny)
     process.exit(2)
   }
   // --ask 를 넘기지 않은 하네스(권한 프롬프트 규약을 확인하지 못한 도구)에서는 예전처럼 통과시킨다.

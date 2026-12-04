@@ -36,6 +36,7 @@ Codex는 작업 시작 전 아래 순서로 확인한다.
 .codex/prompts/new-api.md
 .codex/prompts/review-pr.md
 .codex/prompts/commit.md
+.codex/prompts/domain-design.md
 ```
 
 프롬프트 문서가 오래되었거나 `AGENTS.md`와 충돌하면 `AGENTS.md`를 우선하고, 프롬프트 문서 갱신을 제안한다.

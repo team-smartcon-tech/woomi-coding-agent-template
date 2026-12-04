@@ -18,6 +18,7 @@
     "secret:scan": "node scripts/secret-scan.mjs",
     "env:check": "node scripts/env-check.mjs",
     "db:lint": "node scripts/db-lint.mjs",
+    "design:check": "node scripts/design-check.mjs",
     "assets:check": "node scripts/assets-check.mjs"
   },
   "devDependencies": {

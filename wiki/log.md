@@ -1,6 +1,6 @@
 ---
 type: log
-updated: 2026-11-26
+updated: 2026-12-04
 tags: [wiki/log]
 ---
 
@@ -341,3 +341,15 @@ tags: [wiki/log]
 - 고친 것: 원본(`.agents/*`·`AGENTS.md`) 표기를 바꾸면서 대응 정리본 6개([배포](rules/deployment.md), [API 계층](rules/api-layers.md), [에러 처리](rules/error-handling.md), [절대 금지](rules/non-negotiable-rules.md), [프로젝트 구조](rules/project-structure.md), [도구](rules/tooling.md))의 "service role key" 를 "Supabase secret key(legacy service role key)" 로 맞췄다. [배포](rules/deployment.md) Secret 절에 새 키 요약 한 문단을 더했다.
 - 왜: Supabase 가 legacy `anon`·`service_role` JWT 키를 2027년 초 폐기한다고 공지했다(공식 전환 안내 문서, 2026-12-03 확인). 사용자 요청.
 - 확인하지 못한 것: 연결된 Supabase 프로젝트·분기 저장소에서 legacy 키가 실제로 쓰이는지는 보지 않았다.
+
+## 2026-12-04 · 정하기·만들기 · 코드 전 도메인 설계 게이트 (3.1 → 3.2-draft)
+
+- 한 것: `.agents/DOMAIN_DESIGN.md`(업무 언어 인터뷰·사람 승인), `docs/domain-design/` 양식, `/domain-design`(세 도구), `agent-guard` 설계 게이트, `design-check`(CI `pr-checks`).
+- 왜: 하네스 평가에서 "구조 린트는 잘못된 설계도 깔끔하게 만든다"는 점이 나왔다. 도메인 경계·로직 계층·트랜잭션 범위는 기계가 판정 못 하는데, 비전공자는 질문이 기술 용어라 설계를 건너뛴다. 사용자 결정: 구조 린트보다 설계 강제를 먼저 한다.
+- 정한 것과 이유:
+  - 사람은 업무(누가 무엇을, 언제 생기고 바뀌나, 반쯤 처리되면 손해 나는 것)만 답하고 기술 설계는 에이전트가 쓴다 — 비전공자가 답할 수 있는 질문이어야 설계를 건너뛰지 않는다.
+  - 게이트는 경로 고정이 아니라 "확정 설계가 `코드 위치` 로 소유를 선언한 폴더" 기준 — 백엔드 위치(같은 Worker 안 Hono / loader·action / 별도 worker)가 아직 정해지지 않아도 걸리게.
+  - 새로 생기는 폴더·마이그레이션만 본다 — 설계 이전 코드를 묶으면 분기 프로젝트가 가져오자마자 깨진다.
+  - 확정은 사람 승인 프롬프트(Claude Code). Codex·Copilot·CI 는 승인 칸의 글자만 볼 수 있어 PR 리뷰가 남는다.
+- 남은 것: 백엔드 위치(A·B·C) 결정, Hono 관용(`zValidator`·`onError`·`c.var`·RPC)으로 아키텍처 문서 정리, 레이어 import 린트, Stop 훅 품질 게이트.
+- 갱신한 정리본: 없음(새 규칙 원본은 `.agents/DOMAIN_DESIGN.md`).
