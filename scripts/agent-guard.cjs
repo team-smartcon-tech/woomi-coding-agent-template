@@ -36,12 +36,12 @@ function blockedFile(input) {
 }
 
 // ── 설계 먼저 (도메인 설계 게이트) ─────────────────────────────────────────
-// .agents/DOMAIN_DESIGN.md: 새 도메인·새 마이그레이션은 사람이 확정한 설계가 있어야 만든다.
+// .agents/DOMAIN_DESIGN.md: 새 도메인은 사람이 확정한 설계가 있어야 만든다.
 // 비전공자는 설계를 건너뛰고 바로 코딩을 시키는데, 문서 당부로는 막을 수 없어서 훅으로 건다.
 //   - 새 도메인 폴더: 그 폴더를 `코드 위치` 로 선언한 설계가 `확정` 이어야 쓸 수 있다(차단).
-//   - 새 마이그레이션: 첫머리 `-- design: <도메인>` 이 확정된 설계를 가리켜야 한다(차단).
-//   - 설계를 `확정` 으로 바꾸거나 확정된 설계를 고치는 것: 사람 승인 프롬프트(ask).
-// 이미 있는 폴더·파일을 고치는 것은 보지 않는다 — 설계 이전부터 있던 코드를 묶어 버리지 않기 위해서다.
+//   - 설계가 `확정` 으로 바뀌는 순간, 확정된 설계의 `코드 위치` 가 바뀌는 순간: 사람 승인(ask).
+//     확정된 설계의 다른 부분을 고치는 것은 묻지 않는다 — 승인 한 번마다 에이전트가 기다린다.
+// 이미 있는 폴더를 고치는 것은 보지 않는다 — 설계 이전부터 있던 코드를 묶어 버리지 않기 위해서다.
 // Bash 로 파일을 만들면 이 훅을 지나간다. 그 구멍은 CI(scripts/design-check.mjs --base)가 막는다.
 let designLib = null
 try {
@@ -75,11 +75,15 @@ function designGate(toolName, rel, input, ctx) {
 
   if (D.isDesignFile(rel)) {
     const current = ctx.read(rel)
-    if (current !== null && D.isConfirmed(D.parseDesign(rel, current)))
-      return { ask: "확정된 도메인 설계 변경 (" + rel + ")" }
-    const next = editedText(toolName, current, input || {})
-    if (next !== null && D.isConfirmed(D.parseDesign(rel, next)))
+    const before = current === null ? null : D.parseDesign(rel, current)
+    const text = editedText(toolName, current, input || {})
+    if (text === null) return null
+    const after = D.parseDesign(rel, text)
+    if (!D.isConfirmed(after)) return null
+    if (!before || !D.isConfirmed(before))
       return { ask: "도메인 설계를 확정으로 바꿈 (" + rel + ")" }
+    if (before.claims.join(",") !== after.claims.join(","))
+      return { ask: "확정된 도메인 설계의 코드 위치 변경 (" + rel + ")" }
     return null
   }
 
@@ -92,22 +96,6 @@ function designGate(toolName, rel, input, ctx) {
         : "이 폴더를 `코드 위치` 로 선언한 설계가 docs/domain-design/ 에 없음"
       return { deny: "새 도메인 폴더 " + folder + " — " + why + ". " + DESIGN_HELP }
     }
-  }
-
-  if (toolName === "Write" && D.MIGRATION.test(rel) && !ctx.exists(rel)) {
-    const m = D.MIGRATION_DESIGN.exec(String((input || {}).content || ""))
-    if (!m)
-      return {
-        deny:
-          "새 마이그레이션 " +
-          rel +
-          " — 첫머리에 `-- design: <도메인>` 주석이 없음. " +
-          DESIGN_HELP,
-      }
-    if (!ctx.designs().some((d) => d.domain === m[1] && D.isConfirmed(d)))
-      return {
-        deny: "새 마이그레이션 " + rel + " — 설계 `" + m[1] + "` 가 없거나 확정 전. " + DESIGN_HELP,
-      }
   }
   return null
 }
@@ -632,7 +620,6 @@ function selftest() {
       "docs/domain-design/report.md": doc("report", "확정", "apps/web/app/features/report"),
       "docs/domain-design/draft.md": doc("draft", "초안", "apps/worker/src/domains/draft"),
       "apps/web/app/features/auth": "",
-      "supabase/migrations/20260101000000_old.sql": "",
     }
     const ctx = {
       lib: D,
@@ -655,28 +642,18 @@ function selftest() {
     assert.ok(!dg("Write", "apps/web/app/shared/ui/x.tsx", W("x")).deny) // 도메인 폴더 아님
     assert.ok(dg("Write", "apps/web/app/entities/invoice/model.ts", W("x")).deny)
 
-    // 새 마이그레이션
-    const sql = (h) => W(h + "\ncreate table t (id uuid primary key);")
-    assert.ok(dg("Write", "supabase/migrations/20261204000000_a.sql", sql("")).deny)
-    assert.ok(dg("Write", "supabase/migrations/20261204000000_a.sql", sql("-- design: draft")).deny)
-    assert.ok(dg("Write", "supabase/migrations/20261204000000_a.sql", sql("-- design: nope")).deny)
-    assert.ok(
-      !dg("Write", "supabase/migrations/20261204000000_a.sql", sql("-- design: report")).deny,
-    )
-    assert.ok(!dg("Write", "supabase/migrations/20260101000000_old.sql", sql("")).deny) // 기존 파일
+    // 마이그레이션은 설계 게이트 대상이 아니다(새 도메인만 본다)
+    assert.ok(!dg("Write", "supabase/migrations/20261204000000_a.sql", W("create table t();")).deny)
 
-    // 설계 확정·변경은 사람 승인
+    // 확정되는 순간과 확정 설계의 코드 위치가 바뀌는 순간만 사람 승인
+    const E = (from, to) => ({ old_string: from, new_string: to })
     assert.ok(dg("Write", "docs/domain-design/new.md", W(doc("new", "확정", "x"))).ask)
     assert.ok(!dg("Write", "docs/domain-design/new.md", W(doc("new", "초안", "x"))).ask)
-    assert.ok(
-      dg("Edit", "docs/domain-design/draft.md", { old_string: "초안", new_string: "확정" }).ask,
-    )
-    assert.ok(
-      !dg("Edit", "docs/domain-design/draft.md", { old_string: "draft", new_string: "draft2" }).ask,
-    )
-    assert.ok(
-      dg("Edit", "docs/domain-design/report.md", { old_string: "report", new_string: "r2" }).ask,
-    )
+    assert.ok(dg("Edit", "docs/domain-design/draft.md", E("초안", "확정")).ask)
+    assert.ok(!dg("Edit", "docs/domain-design/draft.md", E("- 도메인: draft", "- 도메인: d2")).ask)
+    const grow = E("features/report", "features/report, apps/web/app/features/billing")
+    assert.ok(dg("Edit", "docs/domain-design/report.md", grow).ask)
+    assert.ok(!dg("Edit", "docs/domain-design/report.md", E("# 도메인 설계", "# 설계")).ask)
     assert.ok(
       dg("MultiEdit", "docs/domain-design/draft.md", {
         edits: [{ old_string: "- 상태: 초안", new_string: "- 상태: 확정" }],

@@ -1,29 +1,22 @@
 "use strict"
 
 // 도메인 설계 문서(docs/domain-design/*.md) 읽기 — agent-guard(훅)와 design-check(CI)가 같이 쓴다.
-//
-// 규칙은 .agents/DOMAIN_DESIGN.md. 여기서는 기계가 읽는 칸만 다룬다.
-//   - 머리말 목록:  `- 도메인:` `- 상태:` `- 승인:` `- 코드 위치:`
-//   - `## 한 번에 끝나야 하는 작업` 표의 마지막 칸(처리): `rpc:<함수명>` | `TX-EXCEPTION: <이유>` | `단일 쓰기`
 // 판정을 두 곳에 따로 두면 훅과 CI 가 조용히 어긋난다(agent-guard.cjs 머리말의 교훈) — 그래서 한 파일이다.
+// 규칙은 .agents/DOMAIN_DESIGN.md. 기계가 읽는 칸은 머리말 네 줄뿐이다:
+//   `- 도메인:` `- 상태:` `- 승인:` `- 코드 위치:`
 
 const fs = require("fs")
 const path = require("path")
 
 const DESIGN_DIR = "docs/domain-design"
 
-// 새 도메인 폴더로 보는 자리. 아키텍처 안(같은 Worker 안 Hono / loader·action / 별도 worker)이
-// 무엇이든 걸리도록 세 곳을 다 본다. 폴더 하나 = 도메인 하나가 아니어도 된다 — 설계가 `코드 위치`
-// 에 여러 폴더를 적어 소유를 선언한다.
+// 새 도메인 폴더로 보는 자리. 백엔드를 어디에 두든(같은 Worker 안 Hono / loader·action / 별도 worker)
+// 걸리도록 세 곳을 다 본다. 설계가 `코드 위치` 에 여러 폴더를 적어 소유를 선언한다.
 const DOMAIN_ROOTS = [
   /^(apps\/web\/app\/features\/[^/]+)(?:\/|$)/,
   /^(apps\/web\/app\/entities\/[^/]+)(?:\/|$)/,
   /^(apps\/[^/]+\/src\/domains\/[^/]+)(?:\/|$)/,
 ]
-
-const MIGRATION = /^supabase\/migrations\/[^/]+\.sql$/
-// 마이그레이션 첫머리 주석: `-- design: daily-report`
-const MIGRATION_DESIGN = /^\s*--\s*design:\s*([a-z0-9][a-z0-9-]*)\s*$/im
 
 const STATES = ["초안", "확정"]
 
@@ -49,61 +42,25 @@ function domainFolderOf(rel) {
   return null
 }
 
+/** 설계 파일인가. `_` 로 시작하는 파일(양식)과 README 는 아니다. */
 const isDesignFile = (rel) =>
-  rel.startsWith(DESIGN_DIR + "/") &&
-  rel.endsWith(".md") &&
-  !/\/(?:README|_[^/]*)\.md$/.test(rel) &&
-  rel.slice(DESIGN_DIR.length + 1).indexOf("/") === -1
+  new RegExp("^" + DESIGN_DIR + "/[^/_][^/]*\\.md$").test(rel) && !/\/README\.md$/i.test(rel)
 
 function field(md, name) {
   const m = new RegExp("^\\s*-\\s*" + name + "\\s*:\\s*(.*)$", "m").exec(md)
   return m ? m[1].trim() : null
 }
 
-/** `## 한 번에 끝나야 하는 작업` 표에서 [작업 이름, 처리] 를 뽑는다. */
-function parseAtomicTable(md) {
-  const sec = /^##\s*한 번에 끝나야 하는 작업[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(md)
-  if (!sec) return null
-  const rows = []
-  for (const line of sec[1].split(/\r?\n/)) {
-    if (!/^\s*\|/.test(line)) continue
-    const cells = line
-      .trim()
-      .replace(/^\||\|$/g, "")
-      .split("|")
-      .map((c) => c.trim())
-    if (cells.every((c) => /^:?-{2,}:?$/.test(c) || c === "")) continue
-    if (cells[0] === "작업") continue // 머리글
-    rows.push({ name: cells[0], handling: cells[cells.length - 1] })
-  }
-  return rows
-}
-
-/** 처리 칸 해석: { kind: "rpc", name } | { kind: "exception", reason } | { kind: "single" } | null */
-function parseHandling(text) {
-  const t = String(text || "")
-    .replace(/`/g, "")
-    .trim()
-  let m = /^rpc\s*:\s*([a-z_][a-z0-9_]*)$/i.exec(t)
-  if (m) return { kind: "rpc", name: m[1] }
-  m = /^TX-EXCEPTION\s*:\s*(\S.*)$/.exec(t)
-  if (m) return { kind: "exception", reason: m[1] }
-  if (t === "단일 쓰기") return { kind: "single" }
-  return null
-}
-
 function parseDesign(file, md) {
-  const claims = (field(md, "코드 위치") || "")
-    .split(",")
-    .map((s) => s.replace(/`/g, "").trim().replace(/\/$/, ""))
-    .filter(Boolean)
   return {
     file,
     domain: (field(md, "도메인") || "").replace(/`/g, ""),
     state: field(md, "상태") || "",
     approval: field(md, "승인") || "",
-    claims,
-    atomic: parseAtomicTable(md),
+    claims: (field(md, "코드 위치") || "")
+      .split(",")
+      .map((s) => s.replace(/`/g, "").trim().replace(/\/$/, ""))
+      .filter(Boolean),
   }
 }
 
@@ -129,16 +86,11 @@ function claimants(designs, folder) {
 
 module.exports = {
   DESIGN_DIR,
-  DOMAIN_ROOTS,
-  MIGRATION,
-  MIGRATION_DESIGN,
   STATES,
   toRel,
   domainFolderOf,
   isDesignFile,
   parseDesign,
-  parseAtomicTable,
-  parseHandling,
   approved,
   isConfirmed,
   loadDesigns,

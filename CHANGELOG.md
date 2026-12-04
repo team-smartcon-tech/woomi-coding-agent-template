@@ -10,29 +10,29 @@
 
 ## [3.2-draft] - 2026-12-04
 
-**코드보다 도메인 설계가 먼저다 — 설계 없이는 새 도메인·새 마이그레이션을 만들 수 없게 한다.** 구조 린트는 잘못된 설계도 규칙대로 깔끔하게 만든다. 도메인 경계·로직을 둘 계층·트랜잭션 범위는 기계가 판정할 수 없는데, 비전공자는 질문이 기술 용어라 이 설계를 건너뛰고 바로 코딩을 시킨다. 그래서 질문을 업무 언어로 바꾸고(사람은 업무를, 에이전트는 기술 설계를), 사람이 확정한 설계가 있어야 코드가 생기도록 훅과 CI 로 묶는다.
+**새 도메인은 코드보다 설계가 먼저다.** 구조 린트는 잘못된 설계도 규칙대로 깔끔하게 만든다. 도메인 경계·로직을 둘 계층·트랜잭션 범위는 기계가 판정할 수 없는데, 비전공자는 질문이 기술 용어라 이 설계를 건너뛰고 바로 코딩을 시킨다. 그래서 질문을 업무 언어로 바꾸고(사람은 업무를, 에이전트는 기술 설계를), 사람이 확정한 설계 없이는 새 도메인 폴더를 만들 수 없게 한다.
 
 ### 추가
 
-- **`.agents/DOMAIN_DESIGN.md`** — 언제 설계하는가, 업무 언어 인터뷰 순서(업무 이야기 → 생애주기 → 업무 규칙 → 한 번에 끝나야 하는 작업), 설계 칸 ↔ 코드 위치, 기계가 강제하는 것과 못 하는 것.
-- **`docs/domain-design/`** — 도메인마다 설계 파일 하나. `README.md`(상태·기계가 읽는 칸), `_template.md`(비전공자용 양식, 예시 채움).
-- **`/domain-design`** — 세 도구 모두(`.claude/commands/`, `.codex/prompts/`, `.github/prompts/`).
-- **`scripts/agent-guard.cjs` 설계 게이트** — 확정 설계가 `코드 위치` 로 선언하지 않은 새 도메인 폴더(`apps/web/app/features|entities/<이름>`, `apps/<앱>/src/domains/<이름>`)에 파일 쓰기, 첫머리 `-- design: <확정 도메인>` 이 없는 새 마이그레이션을 **차단**한다. 설계를 `확정` 으로 바꾸거나 확정된 설계를 고치면 **사람 승인 프롬프트**를 띄운다(Claude Code — `.claude/settings.json` 의 file 훅에 `--ask` 추가). 이미 있는 폴더·파일은 보지 않는다.
-- **`scripts/design-check.mjs`**(`pnpm design:check`)와 `pr-checks` 단계 — 설계 형식, 기준 브랜치와 비교해 새로 생긴 도메인 폴더·마이그레이션의 설계 유무, 구현이 시작됐는데 설계의 `rpc:<함수>` 가 마이그레이션에 없음을 실패시킨다. 한 파일에서 DB 쓰기 2번 이상인데 RPC·`TX-EXCEPTION` 이 없으면 경고한다. 설계 해석은 `scripts/lib/design.cjs` 하나를 훅과 같이 쓴다.
+- **`.agents/DOMAIN_DESIGN.md`** — 언제 설계하는가, 업무 언어 인터뷰 질문 4묶음, 사람 승인, 강제 장치와 한계.
+- **`docs/domain-design/_template.md`** — 비전공자용 설계 양식(예시 채움). 기계가 읽는 칸은 머리말 네 줄(`도메인`·`상태`·`승인`·`코드 위치`)뿐이다.
+- **`/domain-design`** — 세 도구 모두.
+- **`scripts/agent-guard.cjs` 설계 게이트** — 확정 설계가 `코드 위치`로 선언하지 않은 새 도메인 폴더(`apps/web/app/features|entities/<이름>`, `apps/<앱>/src/domains/<이름>`)에 파일 쓰기를 **차단**한다. 설계가 확정되는 순간과 확정 설계의 `코드 위치`가 바뀌는 순간 **사람 승인 프롬프트**(Claude Code — `.claude/settings.json` file 훅에 `--ask`). 이미 있는 폴더는 보지 않는다.
+- **`scripts/design-check.mjs`**(`pnpm design:check`)와 `pr-checks` 단계 — 같은 판정을 기준 브랜치와 비교해 한 번 더(Bash·Copilot·훅 끈 PC 대비), 설계 머리말 형식. 설계 해석은 `scripts/lib/design.cjs` 하나를 훅과 같이 쓴다.
 
 ### 변경
 
-- `AGENTS.md` 2장 라우팅에 「새 도메인/새 테이블/여러 데이터를 한 번에 바꾸는 기능」 행, 3장 문서 지도에 `DOMAIN_DESIGN.md`, 6장 기계 강제 목록에 설계 게이트.
-- `.agents/data/DOMAIN_MODEL.md` — 도메인별 설계는 `docs/domain-design/` 에 두고 이 문서는 도메인 간 지도·용어만 모은다고 밝혔다.
-- `README.md`·`QUICKSTART.md` 의 GitHub ruleset 안내에 **Require status checks to pass → `checks`** 를 더했다. 이것 없이는 PR 검사가 빨간 채로도 머지되어 CI 게이트가 권고에 그친다.
+- `AGENTS.md` 2장 라우팅에 「새 도메인」 행, 3장 문서 지도에 `DOMAIN_DESIGN.md`, 6장 기계 강제 목록에 설계 게이트. `CLAUDE.md` 훅 표.
+- `.agents/data/DOMAIN_MODEL.md` — 도메인별 설계는 `docs/domain-design/`에, 이 문서는 도메인 간 지도·용어만.
+- `README.md`·`QUICKSTART.md` 의 GitHub ruleset 안내에 **Require status checks to pass → `checks`**. 이것 없이는 PR 검사가 빨간 채로도 머지된다.
 
-### 못 막는 것
+### 일부러 넣지 않은 것
 
-설계가 좋은지, 승인을 정말 사람이 했는지(Codex·Copilot 은 승인 프롬프트가 없고 CI 는 승인 칸의 글자만 본다)는 PR 리뷰가 본다. 자세히는 `DOMAIN_DESIGN.md` 5장.
+마이그레이션마다 설계 표시 요구, 설계의 RPC ↔ 마이그레이션 대조, 다중 쓰기 경고, 확정 설계를 고칠 때마다 승인 — 처음 안에 있었으나 뺐다. 아직 도메인도 DB 도 없는 템플릿에 미리 거는 장치이고, 오탐 있는 경고와 잦은 승인은 사람이 무시하게 만든다. 부분 커밋 사고가 실제로 확인되면 그때 넣는다.
 
 ### 가져갈 때
 
-`scripts/lib/design.cjs`·`scripts/design-check.mjs`·`scripts/agent-guard.cjs`, `.claude/settings.json` 의 `--ask`, `pr-checks` 단계, `docs/domain-design/` 를 함께 가져간다. 가져간 시점에 이미 있는 도메인 폴더·마이그레이션은 묶이지 않는다 — 다음에 새로 만드는 것부터 설계가 필요하다.
+`scripts/lib/design.cjs`·`scripts/design-check.mjs`·`scripts/agent-guard.cjs`, `.claude/settings.json` 의 `--ask`, `pr-checks` 단계, `docs/domain-design/_template.md` 를 함께 가져간다. 이미 있는 도메인 폴더는 묶이지 않는다.
 
 ## [3.1-draft] - 2026-12-03
 

@@ -65,7 +65,7 @@ Get-Content -Raw -Encoding UTF8 .agents\WORKFLOW.md
 | 작업 유형 | 먼저 읽을 문서 | 필요할 때 추가 확인 |
 |---|---|---|
 | 작은 수정/문구/스타일/명백한 버그 | `AGENTS.md`만 확인한 뒤 실제 파일 확인 | 작업 범위가 넓어지면 해당 영역 문서 |
-| 새 도메인/새 테이블/여러 데이터를 한 번에 바꾸는 기능 | `.agents/DOMAIN_DESIGN.md`(**설계 먼저, 필수** — `/domain-design`), `docs/domain-design/` | `.agents/data/TRANSACTION.md`, `.agents/ARCHITECTURE.md` |
+| 새 도메인 | `.agents/DOMAIN_DESIGN.md`(**설계 먼저, 필수** — `/domain-design`), `docs/domain-design/` | `.agents/data/TRANSACTION.md`, `.agents/ARCHITECTURE.md` |
 | 새 화면/UI | `.agents/ui/DESIGN.md`, `.agents/ui/UX_RULES.md`, `.agents/ui/COMPONENTS.md` | `.agents/code/CODE_STYLE.md`, `.agents/ARCHITECTURE.md` |
 | 프론트엔드 기능 | `.agents/ARCHITECTURE.md`, `.agents/code/PROJECT_STRUCTURE.md`, `.agents/code/CODE_STYLE.md` | `.agents/code/API.md`, `.agents/WORKFLOW.md` |
 | API/백엔드 | `.agents/code/API.md`, `.agents/code/ERROR_HANDLING.md`, `.agents/ARCHITECTURE.md` | `.agents/data/API_CONTRACT.md`, `.agents/data/TRANSACTION.md`(DB 쓰기 시), 기존 route/service/repository |
@@ -93,7 +93,7 @@ Get-Content -Raw -Encoding UTF8 .agents\WORKFLOW.md
 | `.agents/WORKFLOW.md` | 작업 순서, PR/push, 리뷰, 검증 흐름 |
 | `.agents/DEPLOYMENT.md` | Cloudflare/Wrangler/GitHub Actions 배포 기준 |
 | `.agents/TOOLING.md` | MCP, 브라우저 자동화, 외부 도구 사용 기준 |
-| `.agents/DOMAIN_DESIGN.md` | 코드 전 도메인 설계: 업무 언어 인터뷰, 사람 승인, 설계 게이트(훅·CI) |
+| `.agents/DOMAIN_DESIGN.md` | 새 도메인의 코드 전 설계: 업무 언어 인터뷰, 사람 승인, 새 폴더 게이트(훅·CI) |
 | `.agents/code/API.md` | route/service/repository/API client 기준 |
 | `.agents/code/PROJECT_STRUCTURE.md` | 폴더 구조와 import boundary |
 | `.agents/code/CODE_STYLE.md` | TypeScript, 네이밍, 주석, 코드 스타일 |
@@ -186,7 +186,7 @@ Get-Content -Raw -Encoding UTF8 .agents\WORKFLOW.md
 - 반복되는 UX 패턴이나 공통 화면 정책이 생기면 `.agents/ui/UX_RULES.md` 또는 프로젝트별 UX 문서에 기록한다.
 - 검증하지 못한 항목은 최종 보고에 명시한다.
 
-**이 목록 중 기계가 강제하는 것은 일부다.** `scripts/agent-guard.cjs` 가 훅에서 차단하거나 승인 프롬프트로 올리는 것(값 파일 읽기, 훅 우회, 강제 푸시, main 직접 푸시, 작업트리 전체 되돌리기, 넓은 재귀 삭제, 배포·원격 DB 적용·secret 변경, MCP 쓰기, 확정 설계 없는 새 도메인 폴더·마이그레이션)과 CI 가 실패시키는 것(7장)만 잠금장치다. 나머지는 이 문서를 읽고 지키는 안내문이다 — 훅이 조용하다고 허용된 것이 아니다.
+**이 목록 중 기계가 강제하는 것은 일부다.** `scripts/agent-guard.cjs` 가 훅에서 차단하거나 승인 프롬프트로 올리는 것(값 파일 읽기, 훅 우회, 강제 푸시, main 직접 푸시, 작업트리 전체 되돌리기, 넓은 재귀 삭제, 배포·원격 DB 적용·secret 변경, MCP 쓰기, 확정 설계 없는 새 도메인 폴더)과 CI 가 실패시키는 것(7장)만 잠금장치다. 나머지는 이 문서를 읽고 지키는 안내문이다 — 훅이 조용하다고 허용된 것이 아니다.
 
 ---
 
