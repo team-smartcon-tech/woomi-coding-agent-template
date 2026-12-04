@@ -26,8 +26,8 @@ PreToolUse 훅이 하는 일은 둘로 나뉜다.
 
 | 결과 | 대상 | 방식 |
 |---|---|---|
-| 차단 | 값 파일(`.env`·`.dev.vars`·키 파일)의 Read·Edit·Write 와 `cat`, 훅 우회 커밋, 강제 푸시, main 직접 푸시, `git reset --hard`·`git clean -f`·`git restore .`, 넓은 재귀 삭제, `supabase db reset`, MCP 의 `apply_migration`·쓰기 SQL·삭제 | exit 2 |
-| 승인 프롬프트 | `wrangler deploy`·`secret put`, `supabase db push`·`migration repair`, 원격 D1, `pnpm deploy`, `gh pr merge`, 원격 상태를 바꾸는 MCP 도구 | `permissionDecision: "ask"` |
+| 차단 | 값 파일(`.env`·`.dev.vars`·키 파일)의 Read·Edit·Write 와 `cat`, 훅 우회 커밋, 강제 푸시, main 직접 푸시, `git reset --hard`·`git clean -f`·`git restore .`, 넓은 재귀 삭제, `supabase db reset`, MCP 의 `apply_migration`·쓰기 SQL·삭제, 확정된 도메인 설계 없는 새 도메인 폴더에 파일 쓰기(`.agents/DOMAIN_DESIGN.md`) | exit 2 |
+| 승인 프롬프트 | `wrangler deploy`·`secret put`, `supabase db push`·`migration repair`, 원격 D1, `pnpm deploy`, `gh pr merge`, 원격 상태를 바꾸는 MCP 도구, 도메인 설계를 확정으로 바꾸기·확정 설계의 코드 위치 바꾸기 | `permissionDecision: "ask"` |
 
 승인 프롬프트는 `.claude/settings.local.json` 에 allowlist 가 있어도 뜬다. 차단·승인요청은 `.agent-guard.log`(gitignore)에 한 줄씩 남는다 — 오탐이 반복되면 이 기록을 근거로 규칙과 selftest 를 함께 고친다. 훅을 끄는 것으로 해결하지 않는다.
 

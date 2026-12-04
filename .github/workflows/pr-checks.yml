@@ -101,3 +101,18 @@ jobs:
       # 자산 검사 규칙 자체가 깨지면 위의 검사가 조용히 통과한다.
       - name: 정적 자산 검사 자체 점검
         run: node scripts/assets-check.mjs --selftest
+
+      # 확정된 도메인 설계 없이 새 도메인 폴더·마이그레이션을 만든 PR 을 막는다(.agents/DOMAIN_DESIGN.md 5장).
+      # 훅은 Bash 로 만든 파일·훅 없는 도구(Copilot)·훅을 끈 PC 를 놓치므로 여기가 마지막 방어선이다.
+      # 기준 브랜치 트리와 비교해 새로 생긴 것만 본다 — 설계 이전부터 있던 폴더는 묶지 않는다.
+      - name: 도메인 설계 대조
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node scripts/design-check.mjs --selftest
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            node scripts/design-check.mjs --base FETCH_HEAD
+          else
+            node scripts/design-check.mjs
+          fi

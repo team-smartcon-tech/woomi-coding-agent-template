@@ -8,6 +8,32 @@
 
 ---
 
+## [3.2-draft] - 2026-12-04
+
+**새 도메인은 코드보다 설계가 먼저다.** 구조 린트는 잘못된 설계도 규칙대로 깔끔하게 만든다. 도메인 경계·로직을 둘 계층·트랜잭션 범위는 기계가 판정할 수 없는데, 비전공자는 질문이 기술 용어라 이 설계를 건너뛰고 바로 코딩을 시킨다. 그래서 질문을 업무 언어로 바꾸고(사람은 업무를, 에이전트는 기술 설계를), 사람이 확정한 설계 없이는 새 도메인 폴더를 만들 수 없게 한다.
+
+### 추가
+
+- **`.agents/DOMAIN_DESIGN.md`** — 언제 설계하는가, 업무 언어 인터뷰 질문 4묶음, 사람 승인, 강제 장치와 한계.
+- **`docs/domain-design/_template.md`** — 비전공자용 설계 양식(예시 채움). 기계가 읽는 칸은 머리말 네 줄(`도메인`·`상태`·`승인`·`코드 위치`)뿐이다.
+- **`/domain-design`** — 세 도구 모두.
+- **`scripts/agent-guard.cjs` 설계 게이트** — 확정 설계가 `코드 위치`로 선언하지 않은 새 도메인 폴더(`apps/web/app/features|entities/<이름>`, `apps/<앱>/src/domains/<이름>`)에 파일 쓰기를 **차단**한다. 설계가 확정되는 순간과 확정 설계의 `코드 위치`가 바뀌는 순간 **사람 승인 프롬프트**(Claude Code — `.claude/settings.json` file 훅에 `--ask`). 이미 있는 폴더는 보지 않는다.
+- **`scripts/design-check.mjs`**(`pnpm design:check`)와 `pr-checks` 단계 — 같은 판정을 기준 브랜치와 비교해 한 번 더(Bash·Copilot·훅 끈 PC 대비), 설계 머리말 형식. 설계 해석은 `scripts/lib/design.cjs` 하나를 훅과 같이 쓴다.
+
+### 변경
+
+- `AGENTS.md` 2장 라우팅에 「새 도메인」 행, 3장 문서 지도에 `DOMAIN_DESIGN.md`, 6장 기계 강제 목록에 설계 게이트. `CLAUDE.md` 훅 표.
+- `.agents/data/DOMAIN_MODEL.md` — 도메인별 설계는 `docs/domain-design/`에, 이 문서는 도메인 간 지도·용어만.
+- `README.md`·`QUICKSTART.md` 의 GitHub ruleset 안내에 **Require status checks to pass → `checks`**. 이것 없이는 PR 검사가 빨간 채로도 머지된다.
+
+### 일부러 넣지 않은 것
+
+마이그레이션마다 설계 표시 요구, 설계의 RPC ↔ 마이그레이션 대조, 다중 쓰기 경고, 확정 설계를 고칠 때마다 승인 — 처음 안에 있었으나 뺐다. 아직 도메인도 DB 도 없는 템플릿에 미리 거는 장치이고, 오탐 있는 경고와 잦은 승인은 사람이 무시하게 만든다. 부분 커밋 사고가 실제로 확인되면 그때 넣는다.
+
+### 가져갈 때
+
+`scripts/lib/design.cjs`·`scripts/design-check.mjs`·`scripts/agent-guard.cjs`, `.claude/settings.json` 의 `--ask`, `pr-checks` 단계, `docs/domain-design/_template.md` 를 함께 가져간다. 이미 있는 도메인 폴더는 묶이지 않는다.
+
 ## [3.1-draft] - 2026-12-03
 
 **Supabase API 키 표기를 새 키(publishable/secret) 기준으로 바꾼다.** Supabase 가 legacy `anon`·`service_role` JWT 키를 2027년 초 폐기한다고 공지했다([전환 안내](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)). 규칙 문서가 legacy 이름만 써서, 이 템플릿으로 시작하는 프로젝트가 곧 폐기될 키로 시작하게 되어 있었다. 이 저장소에는 Supabase 클라이언트 코드·키 값이 없어 코드 변경은 없다.

@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/agent-guard.cjs file"
+            "command": "node scripts/agent-guard.cjs file --ask"
           }
         ]
       },

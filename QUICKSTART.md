@@ -43,6 +43,7 @@ git config core.hooksPath .githooks
 GitHub 저장소 → **Settings → Branches → Add branch ruleset** → 대상 브랜치 `main`:
 
 - ☑ Require a pull request before merging
+- ☑ Require status checks to pass → `checks` 추가 (PR 검사·설계 대조가 실패하면 머지를 막습니다)
 - ☑ Block force pushes
 - **Bypass list는 비워 둡니다** (관리자도 예외 없이)
 
